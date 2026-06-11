@@ -1,0 +1,153 @@
+# int-tracker — How to use the plugin
+
+A walkthrough for using the **int-tracker** Claude Code plugin: install it, pull
+your assigned Intake tickets, pick what to work on, and let completions report
+themselves back to the tracker.
+
+---
+
+## 1. Install
+
+In Claude Code, run:
+
+```
+/plugin marketplace add bethany-kuiken/inttracker
+/plugin install int-tracker@int-tracker
+```
+
+The first command registers this repo as a plugin marketplace; the second
+installs the `int-tracker` plugin from it.
+
+### First-run setup
+
+On install you'll be prompted for three values. They're stored **per-user** —
+the secret goes in your OS keychain, never in the repo.
+
+| Setting | What it is | Example |
+|---|---|---|
+| **Intake API base URL** | The tracker's API host, no trailing slash | `https://intake-alpha-bay.vercel.app` |
+| **Intake shared secret** | The `x-ingest-secret` value (sensitive) | _ask whoever runs the tracker_ |
+| **Your assignee handle** | The handle your tickets are stacked under | `jimmy` |
+
+To change any of these later, re-run the plugin's configuration from
+`/plugin` → manage → int-tracker.
+
+---
+
+## 2. Commands
+
+There are two commands — one per ticket type. Both take an optional count.
+
+| Command | What it pulls | Default count |
+|---|---|---|
+| `/int-tracker:int-bug` | Bugs assigned to you | 10 |
+| `/int-tracker:int-bug 5` | Up to 5 bugs | 5 |
+| `/int-tracker:int-feature` | Feature requests assigned to you | 10 |
+| `/int-tracker:int-feature 3` | Up to 3 feature requests | 3 |
+
+> Tip: in the prompt box you can usually type just `/int-bug` and Claude Code
+> will resolve it to the namespaced `int-tracker:int-bug`.
+
+---
+
+## 3. The workflow, step by step
+
+1. **Run a command** — e.g. `/int-tracker:int-bug`. The plugin fetches your
+   current stack live from the tracker (`GET /api/tickets` filtered to your
+   handle and the ticket type).
+2. **Pick your tickets** — Claude shows a **checkbox list**, one row per ticket
+   (`REF — title (severity)` for bugs, `REF — title (N asked)` for features).
+   Tick the ones you want to take on now. Nothing happens until you choose.
+   - If you have nothing assigned, Claude tells you so and stops.
+3. **Auto-claim** — each ticket you pick is moved to **In Progress** in the
+   tracker (`POST /api/status` → `in_progress`), and recorded locally in
+   `.intake/active.json`.
+4. **Work the tickets** — Claude starts on the first selected ticket, using its
+   title/description as the task, and works through them with you.
+5. **Auto-report on completion** — when Claude finishes a ticket **and verifies
+   it**, it appends one line — `{"ref":"<REF>"}` — to `.intake/done.jsonl`.
+6. **Stop hook flushes** — when the session stops, a `Stop` hook runs
+   `report-done.sh`, which POSTs each completed ref to the tracker
+   (`POST /api/status` → `ready_to_qa`). The card moves to **Ready to QA** for
+   you to QA. Sent refs are recorded in `.intake/done.sent` so nothing is
+   reported twice.
+
+### Flow at a glance
+
+```
+/int-bug ──GET /api/tickets (your stack)──▶ checkbox select ──POST /api/status in_progress──▶ work
+                                                                                                │
+   .intake/done.jsonl  ◀── Claude appends {"ref":"…"} when a ticket is done & verified ◀────────┘
+        │
+   Stop hook ──scripts/report-done.sh──▶ POST /api/status ready_to_qa ──▶ card → Ready to QA
+```
+
+---
+
+## 4. Local state (`.intake/`)
+
+The plugin keeps a small amount of state in a gitignored `.intake/` folder in
+your project:
+
+| File | Purpose |
+|---|---|
+| `.intake/active.json` | Tickets you've claimed and are working on |
+| `.intake/done.jsonl` | One `{"ref":"…"}` line per finished+verified ticket |
+| `.intake/done.sent` | Refs already reported to the tracker (dedup guard) |
+
+This folder is local-only and never committed.
+
+---
+
+## 5. Status lifecycle
+
+A ticket moves through the tracker like this:
+
+```
+Assigned to you  ──(you pick it)──▶  In Progress  ──(done & verified)──▶  Ready to QA
+```
+
+- **In Progress** happens the moment you tick a ticket in the checkbox list.
+- **Ready to QA** happens automatically once Claude verifies the work and the
+  Stop hook reports it.
+
+---
+
+## 6. Troubleshooting
+
+**"I have no new tickets" but I expect some.**
+Check that your **assignee handle** matches exactly what the tracker stacks
+tickets under, and that you passed a high enough count (default 10).
+
+**Nothing moved to Ready to QA after I finished.**
+The card only advances after Claude writes the done line **and** the session's
+Stop hook runs. If the tracker was briefly unreachable, the hook logs
+`could not report <REF> … will retry next time` — it retries on the next Stop,
+so just let a later session flush it. Already-sent refs in `.intake/done.sent`
+are never re-posted.
+
+**A ticket got claimed but I didn't finish it.**
+That's fine — it stays In Progress in the tracker. Nothing is reported as Ready
+to QA until the done line is written, which only happens on genuine completion.
+
+**Auth / 401 errors.**
+Re-check your **shared secret** in the plugin config. It must match the
+tracker's `x-ingest-secret`.
+
+**The commands don't show up.**
+Confirm the marketplace was added (`/plugin marketplace add bethany-kuiken/inttracker`)
+and the plugin installed (`/plugin install int-tracker@int-tracker`). Then look
+for `int-tracker:int-bug` / `int-tracker:int-feature` in the slash-command list.
+
+---
+
+## 7. What gets sent where
+
+| Action | Request |
+|---|---|
+| Fetch your stack | `GET /api/tickets?assignee=<you>&type=bug\|feature&limit=<n>` |
+| Claim a ticket | `POST /api/status` `{ "external_ref": "<REF>", "status": "in_progress" }` |
+| Report completion | `POST /api/status` `{ "external_ref": "<REF>", "status": "ready_to_qa" }` |
+
+Every request carries your `x-ingest-secret` header. The secret lives in your OS
+keychain; it is never written to the repo or to `.intake/`.
