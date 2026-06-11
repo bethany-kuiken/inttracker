@@ -7,7 +7,7 @@ when you finish one, automatically advances the card to **Ready to QA**.
 ## Install
 
 ```
-/plugin marketplace add bethany-kuiken/int-tracker
+/plugin marketplace add bethany-kuiken/inttracker
 /plugin install int-tracker@int-tracker
 ```
 
