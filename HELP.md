@@ -8,7 +8,15 @@ themselves back to the tracker.
 
 ## 1. Install
 
-In Claude Code, run:
+### Easiest: generate a token at `/connect`
+
+Open your Intake tracker's **`/connect`** page (e.g.
+`https://intake-alpha-bay.vercel.app/connect`), enter your handle, and click
+**Generate token**. You'll get a personal API token (shown once) and a
+ready-to-paste block that adds the marketplace and installs + configures the
+plugin in one go. Paste it into Claude Code — done. Skip to section 2.
+
+### Manual
 
 ```
 /plugin marketplace add bethany-kuiken/inttracker
@@ -18,16 +26,17 @@ In Claude Code, run:
 The first command registers this repo as a plugin marketplace; the second
 installs the `int-tracker` plugin from it.
 
-### First-run setup
-
 On install you'll be prompted for three values. They're stored **per-user** —
-the secret goes in your OS keychain, never in the repo.
+the token goes in your OS keychain, never in the repo.
 
 | Setting | What it is | Example |
 |---|---|---|
 | **Intake API base URL** | The tracker's API host, no trailing slash | `https://intake-alpha-bay.vercel.app` |
-| **Intake shared secret** | The `x-ingest-secret` value (sensitive) | _ask whoever runs the tracker_ |
+| **Intake API token** | Your personal token from `/connect` (sensitive) | `intk_…` |
 | **Your assignee handle** | The handle your tickets are stacked under | `jimmy` |
+
+> Your token is **personal and revocable** — generate (and later revoke) it on
+> the tracker's `/connect` page. No more shared secret.
 
 To change any of these later, re-run the plugin's configuration from
 `/plugin` → manage → int-tracker.
@@ -131,8 +140,8 @@ That's fine — it stays In Progress in the tracker. Nothing is reported as Read
 to QA until the done line is written, which only happens on genuine completion.
 
 **Auth / 401 errors.**
-Re-check your **shared secret** in the plugin config. It must match the
-tracker's `x-ingest-secret`.
+Your **personal token** is wrong, expired, or revoked. Generate a fresh one on
+the tracker's `/connect` page and re-run the install command it gives you.
 
 **The commands don't show up.**
 Confirm the marketplace was added (`/plugin marketplace add bethany-kuiken/inttracker`)
@@ -149,5 +158,6 @@ for `int-tracker:int-bug` / `int-tracker:int-feature` in the slash-command list.
 | Claim a ticket | `POST /api/status` `{ "external_ref": "<REF>", "status": "in_progress" }` |
 | Report completion | `POST /api/status` `{ "external_ref": "<REF>", "status": "ready_to_qa" }` |
 
-Every request carries your `x-ingest-secret` header. The secret lives in your OS
-keychain; it is never written to the repo or to `.intake/`.
+Every request carries your personal token in the `x-ingest-secret` header. The
+token lives in your OS keychain; it is never written to the repo or to
+`.intake/`. The tracker maps it to your handle and only returns your own stack.

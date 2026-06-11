@@ -6,18 +6,26 @@ when you finish one, automatically advances the card to **Ready to QA**.
 
 ## Install
 
+**Easiest — get a one-shot install command:** open your Intake tracker's
+**`/connect`** page (e.g. `https://intake-alpha-bay.vercel.app/connect`), enter
+your handle, and click **Generate token**. It hands you a ready-to-paste block
+that adds the marketplace and installs + configures the plugin with your
+personal token. Paste it into Claude Code and you're done.
+
+**Manual:**
+
 ```
 /plugin marketplace add bethany-kuiken/inttracker
 /plugin install int-tracker@int-tracker
 ```
 
-On install you'll be asked for three values (stored per-user; the token goes in
-your OS keychain, never the repo):
+You'll be asked for three values (stored per-user; the token goes in your OS
+keychain, never the repo):
 
 | Setting | Example |
 |---|---|
 | **Intake API base URL** | `https://intake-alpha-bay.vercel.app` |
-| **Intake shared secret** | the `x-ingest-secret` value (sensitive) |
+| **Intake API token** | your personal token from `/connect` (sensitive) |
 | **Your assignee handle** | `jimmy` |
 
 ## Use
