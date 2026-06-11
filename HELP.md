@@ -14,7 +14,8 @@ Open your Intake tracker's **`/connect`** page (e.g.
 `https://intake-alpha-bay.vercel.app/connect`), enter your handle, and click
 **Generate token**. You'll get a personal API token (shown once) and a
 ready-to-paste block that adds the marketplace and installs + configures the
-plugin in one go. Paste it into Claude Code — done. Skip to section 2.
+plugin in one go. Run it in your terminal (they're `claude …` CLI commands) —
+done. Skip to section 2.
 
 ### Manual
 

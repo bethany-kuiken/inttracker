@@ -10,7 +10,8 @@ when you finish one, automatically advances the card to **Ready to QA**.
 **`/connect`** page (e.g. `https://intake-alpha-bay.vercel.app/connect`), enter
 your handle, and click **Generate token**. It hands you a ready-to-paste block
 that adds the marketplace and installs + configures the plugin with your
-personal token. Paste it into Claude Code and you're done.
+personal token. Run it in your terminal (these are `claude …` CLI commands) and
+you're done.
 
 **Manual:**
 
