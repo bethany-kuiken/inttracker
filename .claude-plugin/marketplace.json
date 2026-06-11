@@ -1,0 +1,11 @@
+{
+  "name": "int-tracker",
+  "owner": { "name": "ListingLeads", "email": "bethany@listingleads.com" },
+  "plugins": [
+    {
+      "name": "int-tracker",
+      "source": "./",
+      "description": "Intake tracker integration: pull assigned tickets, checkbox-select what to take on, auto-report completions to Ready to QA."
+    }
+  ]
+}

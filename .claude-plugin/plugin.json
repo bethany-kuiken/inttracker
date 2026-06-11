@@ -1,0 +1,24 @@
+{
+  "name": "int-tracker",
+  "description": "Pull your assigned Intake tickets into Claude Code, pick which to take on, and auto-report completions back to the tracker.",
+  "author": { "name": "ListingLeads" },
+  "keywords": ["intake", "tickets", "kanban", "workflow"],
+  "userConfig": {
+    "api_endpoint": {
+      "type": "string",
+      "title": "Intake API base URL",
+      "description": "e.g. https://intake-alpha-bay.vercel.app (no trailing slash)"
+    },
+    "api_token": {
+      "type": "string",
+      "title": "Intake shared secret",
+      "description": "The x-ingest-secret value for the tracker API.",
+      "sensitive": true
+    },
+    "user_handle": {
+      "type": "string",
+      "title": "Your assignee handle",
+      "description": "The handle tasks are stacked under for you, e.g. jimmy"
+    }
+  }
+}
