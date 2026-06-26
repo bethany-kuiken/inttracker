@@ -11,8 +11,8 @@
     },
     "api_token": {
       "type": "string",
-      "title": "Intake shared secret",
-      "description": "The shared x-ingest-secret for the tracker API. The whole-queue pull (scope=all) requires the shared secret; a per-user token is scoped to its own handle by the server and won't return the full queue.",
+      "title": "Intake API token",
+      "description": "The x-ingest-secret for the tracker API — either your personal token from the tracker's /connect page or the shared secret. Both can pull the whole queue (scope=all).",
       "sensitive": true
     }
   }

@@ -24,8 +24,9 @@ if [ -z "$ENDPOINT" ] || [ -z "$TOKEN" ]; then
 fi
 
 # Always pull the whole queue (every owner's tickets) so any teammate can pick
-# up any task. NOTE: scope=all returns all owners only for the SHARED secret; a
-# per-user token is scoped to its own handle by the server and ignores scope=all.
+# up any task. scope=all returns every owner's tickets for any valid token —
+# a per-user token or the shared secret alike (the server no longer scopes the
+# pull to the token's handle).
 curl -s "${ENDPOINT}/api/tickets?scope=all&type=${TYPE}&limit=${LIMIT}" \
   -H "x-ingest-secret: ${TOKEN}"
 exit 0

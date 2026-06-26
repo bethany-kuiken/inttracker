@@ -8,6 +8,17 @@ work on, and let completions report themselves back to the tracker.
 
 ## 1. Install
 
+### Easiest: generate a token at `/connect`
+
+Open your Intake tracker's **`/connect`** page (e.g.
+`https://intake-alpha-bay.vercel.app/connect`), enter your handle, and click
+**Generate token**. You'll get a personal API token (shown once) and a
+ready-to-paste block that adds the marketplace and installs + configures the
+plugin in one go. Run it in your terminal (they're `claude …` CLI commands) —
+done. Skip to section 2.
+
+### Manual
+
 ```
 /plugin marketplace add bethany-kuiken/inttracker
 /plugin install int-tracker@int-tracker
@@ -17,16 +28,15 @@ The first command registers this repo as a plugin marketplace; the second
 installs the `int-tracker` plugin from it.
 
 On install you'll be prompted for two values. They're stored **per-user** — the
-secret goes in your OS keychain, never in the repo.
+token goes in your OS keychain, never in the repo.
 
 | Setting | What it is | Example |
 |---|---|---|
 | **Intake API base URL** | The tracker's API host, no trailing slash | `https://intake-alpha-bay.vercel.app` |
-| **Intake shared secret** | The shared `x-ingest-secret` for the tracker API (sensitive) | `…` |
+| **Intake API token** | Your personal token from `/connect`, or the shared secret (sensitive) | `intk_…` |
 
-> The whole-queue pull (`scope=all`) requires the **shared secret**. A per-user
-> token from the tracker's `/connect` page is scoped by the server to its own
-> handle, so it won't return the full queue — use the shared secret here.
+> Either token pulls the **whole queue** (`scope=all`) — any teammate can pick up
+> any task. A personal token is **revocable** on the tracker's `/connect` page.
 
 To change either of these later, re-run the plugin's configuration from
 `/plugin` → manage → int-tracker.
@@ -115,10 +125,9 @@ In the queue  ──(you pick it)──▶  In Progress  ──(done & verified)
 ## 6. Troubleshooting
 
 **"I have no new tickets" but I expect some.**
-Make sure your token is the **shared secret** — a per-user token returns only its
-own handle's tickets (usually empty), not the whole queue. Also make sure you
-passed a high enough count (default 10), and that tickets are actually in the
-"new" / "requested" state.
+Make sure you passed a high enough count (default 10), and that tickets are
+actually in the "new" / "requested" state. (The pull is the whole queue via
+`scope=all`, so it isn't filtered to any one person.)
 
 **Nothing moved to Ready to QA after I finished.**
 The card only advances after Claude writes the done line **and** the session's
@@ -132,7 +141,8 @@ That's fine — it stays In Progress in the tracker. Nothing is reported as Read
 to QA until the done line is written, which only happens on genuine completion.
 
 **Auth / 401 errors.**
-The **shared secret** is wrong or has been rotated. Re-run the plugin's config
+Your token is wrong, expired, or revoked. If it's a personal token, generate a
+fresh one on the tracker's `/connect` page; otherwise re-run the plugin's config
 (`/plugin` → manage → int-tracker) with the current `x-ingest-secret` value.
 
 **The commands don't show up.**
@@ -150,6 +160,7 @@ for `int-tracker:int-bug` / `int-tracker:int-feature` in the slash-command list.
 | Claim a ticket | `POST /api/status` `{ "external_ref": "<REF>", "status": "in_progress" }` |
 | Report completion | `POST /api/status` `{ "external_ref": "<REF>", "status": "ready_to_qa" }` |
 
-Every request carries the shared secret in the `x-ingest-secret` header. It lives
-in your OS keychain; it is never written to the repo or to `.intake/`. With the
-shared secret, `scope=all` returns every owner's tickets — the whole queue.
+Every request carries your token (personal or shared) in the `x-ingest-secret`
+header. It lives in your OS keychain; it is never written to the repo or to
+`.intake/`. `scope=all` returns every owner's tickets — the whole queue — for any
+valid token.

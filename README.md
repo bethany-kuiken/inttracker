@@ -7,12 +7,13 @@ to **In Progress**), and when you finish one, automatically advances the card to
 
 ## Install
 
-Configure the plugin with the tracker's **shared secret** as the API token — the
-whole-queue pull (`scope=all`) only works with the shared secret. A per-user
-token from `/connect` is scoped by the server to its own handle and won't return
-the full queue.
+**Easiest — get a one-shot install command:** open your Intake tracker's
+**`/connect`** page (e.g. `https://intake-alpha-bay.vercel.app/connect`), enter
+your handle, and click **Generate token**. It hands you a ready-to-paste block
+that adds the marketplace and installs + configures the plugin with your personal
+token. Run it in your terminal (these are `claude …` CLI commands) and you're done.
 
-**Install:**
+**Manual:**
 
 ```
 /plugin marketplace add bethany-kuiken/inttracker
@@ -25,7 +26,9 @@ keychain, never the repo):
 | Setting | Example |
 |---|---|
 | **Intake API base URL** | `https://intake-alpha-bay.vercel.app` |
-| **Intake shared secret** | the shared `x-ingest-secret` (sensitive) — required for the whole-queue pull |
+| **Intake API token** | your personal token from `/connect`, or the shared secret (sensitive) |
+
+Either token pulls the whole queue — any teammate can pick up any task.
 
 ## Use
 
