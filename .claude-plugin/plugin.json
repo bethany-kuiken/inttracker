@@ -1,6 +1,6 @@
 {
   "name": "int-tracker",
-  "description": "Pull your assigned Intake tickets into Claude Code, pick which to take on, and auto-report completions back to the tracker.",
+  "description": "Pull the whole Intake ticket queue into Claude Code, pick which to take on, and auto-report completions back to the tracker.",
   "author": { "name": "ListingLeads" },
   "keywords": ["intake", "tickets", "kanban", "workflow"],
   "userConfig": {
@@ -12,13 +12,8 @@
     "api_token": {
       "type": "string",
       "title": "Intake shared secret",
-      "description": "The x-ingest-secret value for the tracker API.",
+      "description": "The shared x-ingest-secret for the tracker API. The whole-queue pull (scope=all) requires the shared secret; a per-user token is scoped to its own handle by the server and won't return the full queue.",
       "sensitive": true
-    },
-    "user_handle": {
-      "type": "string",
-      "title": "Your assignee handle",
-      "description": "The handle tasks are stacked under for you, e.g. jimmy"
     }
   }
 }

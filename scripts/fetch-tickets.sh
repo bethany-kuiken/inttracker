@@ -14,16 +14,18 @@ set -uo pipefail
 
 ENDPOINT="${CLAUDE_PLUGIN_OPTION_API_ENDPOINT:-}"
 TOKEN="${CLAUDE_PLUGIN_OPTION_API_TOKEN:-}"
-HANDLE="${CLAUDE_PLUGIN_OPTION_USER_HANDLE:-}"
 TYPE="${1:-}"
 LIMIT="${2:-}"
 [ -z "$LIMIT" ] && LIMIT=10
 
-if [ -z "$ENDPOINT" ] || [ -z "$TOKEN" ] || [ -z "$HANDLE" ]; then
-  echo '{"error":"int-tracker is not configured — set api_endpoint, api_token and user_handle via the plugin config."}'
+if [ -z "$ENDPOINT" ] || [ -z "$TOKEN" ]; then
+  echo '{"error":"int-tracker is not configured — set api_endpoint and api_token via the plugin config."}'
   exit 0
 fi
 
-curl -s "${ENDPOINT}/api/tickets?assignee=${HANDLE}&type=${TYPE}&limit=${LIMIT}" \
+# Always pull the whole queue (every owner's tickets) so any teammate can pick
+# up any task. NOTE: scope=all returns all owners only for the SHARED secret; a
+# per-user token is scoped to its own handle by the server and ignores scope=all.
+curl -s "${ENDPOINT}/api/tickets?scope=all&type=${TYPE}&limit=${LIMIT}" \
   -H "x-ingest-secret: ${TOKEN}"
 exit 0

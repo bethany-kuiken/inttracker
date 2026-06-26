@@ -1,23 +1,12 @@
 # int-tracker — How to use the plugin
 
 A walkthrough for using the **int-tracker** Claude Code plugin: install it, pull
-your assigned Intake tickets, pick what to work on, and let completions report
-themselves back to the tracker.
+the whole Intake ticket queue (any teammate can pick up any task), choose what to
+work on, and let completions report themselves back to the tracker.
 
 ---
 
 ## 1. Install
-
-### Easiest: generate a token at `/connect`
-
-Open your Intake tracker's **`/connect`** page (e.g.
-`https://intake-alpha-bay.vercel.app/connect`), enter your handle, and click
-**Generate token**. You'll get a personal API token (shown once) and a
-ready-to-paste block that adds the marketplace and installs + configures the
-plugin in one go. Run it in your terminal (they're `claude …` CLI commands) —
-done. Skip to section 2.
-
-### Manual
 
 ```
 /plugin marketplace add bethany-kuiken/inttracker
@@ -27,19 +16,19 @@ done. Skip to section 2.
 The first command registers this repo as a plugin marketplace; the second
 installs the `int-tracker` plugin from it.
 
-On install you'll be prompted for three values. They're stored **per-user** —
-the token goes in your OS keychain, never in the repo.
+On install you'll be prompted for two values. They're stored **per-user** — the
+secret goes in your OS keychain, never in the repo.
 
 | Setting | What it is | Example |
 |---|---|---|
 | **Intake API base URL** | The tracker's API host, no trailing slash | `https://intake-alpha-bay.vercel.app` |
-| **Intake API token** | Your personal token from `/connect` (sensitive) | `intk_…` |
-| **Your assignee handle** | The handle your tickets are stacked under | `jimmy` |
+| **Intake shared secret** | The shared `x-ingest-secret` for the tracker API (sensitive) | `…` |
 
-> Your token is **personal and revocable** — generate (and later revoke) it on
-> the tracker's `/connect` page. No more shared secret.
+> The whole-queue pull (`scope=all`) requires the **shared secret**. A per-user
+> token from the tracker's `/connect` page is scoped by the server to its own
+> handle, so it won't return the full queue — use the shared secret here.
 
-To change any of these later, re-run the plugin's configuration from
+To change either of these later, re-run the plugin's configuration from
 `/plugin` → manage → int-tracker.
 
 ---
@@ -50,9 +39,9 @@ There are two commands — one per ticket type. Both take an optional count.
 
 | Command | What it pulls | Default count |
 |---|---|---|
-| `/int-tracker:int-bug` | Bugs assigned to you | 10 |
+| `/int-tracker:int-bug` | The whole bug queue | 10 |
 | `/int-tracker:int-bug 5` | Up to 5 bugs | 5 |
-| `/int-tracker:int-feature` | Feature requests assigned to you | 10 |
+| `/int-tracker:int-feature` | The whole feature-request queue | 10 |
 | `/int-tracker:int-feature 3` | Up to 3 feature requests | 3 |
 
 > Tip: in the prompt box you can usually type just `/int-bug` and Claude Code
@@ -62,13 +51,13 @@ There are two commands — one per ticket type. Both take an optional count.
 
 ## 3. The workflow, step by step
 
-1. **Run a command** — e.g. `/int-tracker:int-bug`. The plugin fetches your
-   current stack live from the tracker (`GET /api/tickets` filtered to your
-   handle and the ticket type).
+1. **Run a command** — e.g. `/int-tracker:int-bug`. The plugin fetches the whole
+   open queue for that ticket type live from the tracker
+   (`GET /api/tickets?scope=all`).
 2. **Pick your tickets** — Claude shows a **checkbox list**, one row per ticket
    (`REF — title (severity)` for bugs, `REF — title (N asked)` for features).
    Tick the ones you want to take on now. Nothing happens until you choose.
-   - If you have nothing assigned, Claude tells you so and stops.
+   - If there's nothing in the queue, Claude tells you so and stops.
 3. **Auto-claim** — each ticket you pick is moved to **In Progress** in the
    tracker (`POST /api/status` → `in_progress`), and recorded locally in
    `.intake/active.json`.
@@ -85,9 +74,9 @@ There are two commands — one per ticket type. Both take an optional count.
 ### Flow at a glance
 
 ```
-/int-bug ──GET /api/tickets (your stack)──▶ checkbox select ──POST /api/status in_progress──▶ work
-                                                                                                │
-   .intake/done.jsonl  ◀── Claude appends {"ref":"…"} when a ticket is done & verified ◀────────┘
+/int-bug ──GET /api/tickets?scope=all──▶ checkbox select ──POST /api/status in_progress──▶ work
+                                                                                            │
+   .intake/done.jsonl  ◀── Claude appends {"ref":"…"} when a ticket is done & verified ◀────┘
         │
    Stop hook ──scripts/report-done.sh──▶ POST /api/status ready_to_qa ──▶ card → Ready to QA
 ```
@@ -114,7 +103,7 @@ This folder is local-only and never committed.
 A ticket moves through the tracker like this:
 
 ```
-Assigned to you  ──(you pick it)──▶  In Progress  ──(done & verified)──▶  Ready to QA
+In the queue  ──(you pick it)──▶  In Progress  ──(done & verified)──▶  Ready to QA
 ```
 
 - **In Progress** happens the moment you tick a ticket in the checkbox list.
@@ -126,8 +115,10 @@ Assigned to you  ──(you pick it)──▶  In Progress  ──(done & verifi
 ## 6. Troubleshooting
 
 **"I have no new tickets" but I expect some.**
-Check that your **assignee handle** matches exactly what the tracker stacks
-tickets under, and that you passed a high enough count (default 10).
+Make sure your token is the **shared secret** — a per-user token returns only its
+own handle's tickets (usually empty), not the whole queue. Also make sure you
+passed a high enough count (default 10), and that tickets are actually in the
+"new" / "requested" state.
 
 **Nothing moved to Ready to QA after I finished.**
 The card only advances after Claude writes the done line **and** the session's
@@ -141,8 +132,8 @@ That's fine — it stays In Progress in the tracker. Nothing is reported as Read
 to QA until the done line is written, which only happens on genuine completion.
 
 **Auth / 401 errors.**
-Your **personal token** is wrong, expired, or revoked. Generate a fresh one on
-the tracker's `/connect` page and re-run the install command it gives you.
+The **shared secret** is wrong or has been rotated. Re-run the plugin's config
+(`/plugin` → manage → int-tracker) with the current `x-ingest-secret` value.
 
 **The commands don't show up.**
 Confirm the marketplace was added (`/plugin marketplace add bethany-kuiken/inttracker`)
@@ -155,10 +146,10 @@ for `int-tracker:int-bug` / `int-tracker:int-feature` in the slash-command list.
 
 | Action | Request |
 |---|---|
-| Fetch your stack | `GET /api/tickets?assignee=<you>&type=bug\|feature&limit=<n>` |
+| Fetch the queue | `GET /api/tickets?scope=all&type=bug\|feature&limit=<n>` |
 | Claim a ticket | `POST /api/status` `{ "external_ref": "<REF>", "status": "in_progress" }` |
 | Report completion | `POST /api/status` `{ "external_ref": "<REF>", "status": "ready_to_qa" }` |
 
-Every request carries your personal token in the `x-ingest-secret` header. The
-token lives in your OS keychain; it is never written to the repo or to
-`.intake/`. The tracker maps it to your handle and only returns your own stack.
+Every request carries the shared secret in the `x-ingest-secret` header. It lives
+in your OS keychain; it is never written to the repo or to `.intake/`. With the
+shared secret, `scope=all` returns every owner's tickets — the whole queue.
